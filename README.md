@@ -9,3 +9,7 @@ On iPhone or iPad, open the link in Safari, tap Share, then Add to Home Screen t
 ## Sound credits
 
 Roars and nature recordings are CC0 clips from Freesound, collected in the ESC-50 dataset. The music was written for the game using CC0 VSCO 2 Community Edition orchestra samples.
+
+## Fonts
+
+Londrina Solid and Barlow, both under the SIL Open Font License. See FONT-LICENSES.txt.

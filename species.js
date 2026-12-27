@@ -8,7 +8,8 @@ const SITES=[
  {id:'chi',n:'Feather Beds',at:'Liaoning and Sichuan, China',cost:20000,t:65,lv:4,c:'#8f9a72'},
  {id:'afr',n:'River of Giants',at:'North and East Africa',cost:26000,t:70,lv:4,c:'#d08a4a'},
  {id:'pat',n:'Patagonia',at:'Argentina',cost:32000,t:80,lv:5,c:'#9a7a68'},
- {id:'old',n:'First Dinosaurs',at:'Triassic and early Jurassic beds, worldwide',cost:16000,t:55,lv:3,c:'#8a4a3a'}];
+ {id:'old',n:'First Dinosaurs',at:'Triassic and early Jurassic beds, worldwide',cost:16000,t:55,lv:3,c:'#8a4a3a'},
+ {id:'sea',n:'Sunken Cliffs',at:'Ancient sea beds of England and Kansas',cost:14000,t:50,lv:2,c:'#5f8f98'}];
 const RAW=`
 T|Tyrannosaurus|12.3|M|hel|5|1|Late Cretaceous|North America|hH:.54,hL:.9,arm:.24,bR:.42,snag:.5
 T|Allosaurus|9.7|M|mor|3|2|Late Jurassic|North America|hH:.4,arm:.48,snag:.9,claw:.3,bR:.33
@@ -164,22 +165,37 @@ A|Pinacosaurus|5|P|gob|2|3|Late Cretaceous|Mongolia|club:1,bspk:.4
 A|Saichania|5.5|P|gob|3|2|Late Cretaceous|Mongolia|club:1.15,bspk:.7
 A|Minmi|3|P|aus|2|3|Early Cretaceous|Queensland, Australia|club:0,armr:.5,bspk:.15,arm:.68,H:.82
 A|Kunbarrasaurus|3|P|aus|3|3|Early Cretaceous|Queensland, Australia|club:0,armr:.7,bspk:.2,arm:.66,H:.8
-A|Scelidosaurus|4|P|eur|1|3|Early Jurassic|England|club:0,armr:.55,bspk:0,H:.92,arm:.72,bW:1,tL:2.2`;
+A|Scelidosaurus|4|P|eur|1|3|Early Jurassic|England|club:0,armr:.55,bspk:0,H:.92,arm:.72,bW:1,tL:2.2
+M|Mosasaurus|13|F|sea|5|1|Late Cretaceous|North America and Europe|hL:1.05,hH:.4,bR:.4,snag:.3
+M|Tylosaurus|12|F|sea|4|1|Late Cretaceous|North America|hL:1.1,nar:.7,tL:2.8,bR:.34
+M|Platecarpus|5.5|F|sea|2|2|Late Cretaceous|North America|hL:.75,fluke:.8,bR:.32
+M|Elasmosaurus|10.5|F|sea|4|2|Late Cretaceous|North America|nL:3.9,nR:.13,nU:6,hL:.42,hH:.2,nar:.55,tL:1.05,tR:.18,bR:.42,bW:1.1,flip:1.35,fluke:0
+M|Plesiosaurus|3.5|F|sea|1|3|Early Jurassic|England|nL:1.9,nR:.14,nU:8,hL:.42,hH:.2,tL:1.15,tR:.17,bR:.36,bW:1.1,flip:1.15,fluke:.15
+M|Liopleurodon|7|F|sea|4|1|Middle Jurassic|France and England|hL:1.25,hH:.42,nar:.6,tL:1.3,bR:.44,bW:1,flip:1.35,fluke:.2
+M|Pliosaurus|10.5|F|sea|5|1|Late Jurassic|England and Norway|hL:1.35,hH:.48,nar:.55,tL:1.3,bR:.48,bW:1,flip:1.45,fluke:.2
+M|Kronosaurus|10|F|aus|5|1|Early Cretaceous|Queensland, Australia|hL:1.4,hH:.44,nar:.62,tL:1.35,bR:.46,bW:1,flip:1.4,fluke:.15
+M|Platypterygius|7|F|aus|3|2|Early Cretaceous|Queensland, Australia|hL:1.05,hH:.3,nar:1,nL:.15,bR:.44,tL:1.9,fluke:1.15,fin:1,flip:.75,eye:1.6
+M|Umoonasaurus|2.5|F|aus|3|3|Early Cretaceous|South Australia|nL:1.5,nR:.14,hL:.42,hH:.2,tL:1.1,bR:.36,bW:1.05,flip:1.1,fluke:0,fan:.4
+M|Ichthyosaurus|3.3|F|sea|1|5|Early Jurassic|England|hL:.95,hH:.27,nar:1,nL:.12,bR:.4,tL:1.8,fluke:1.15,fin:1,flip:.6,eye:1.8
+M|Ophthalmosaurus|6|F|sea|2|4|Late Jurassic|England|hL:.95,hH:.3,nar:1,nL:.12,bR:.46,tL:1.75,fluke:1.2,fin:1,flip:.7,eye:2.3,teeth:.4
+M|Shonisaurus|15|F|sea|4|2|Late Triassic|Nevada, USA|hL:1.1,hH:.3,nar:1,nL:.2,bR:.52,bW:.76,tL:2.3,fluke:1,fin:.3,flip:1.15,eye:1.3
+M|Nothosaurus|4|F|sea|2|3|Middle Triassic|Europe and Israel|nL:1.1,nR:.16,hL:.55,hH:.2,nar:.8,tL:2.1,bR:.28,flip:.6,fluke:.1
+M|Archelon|4.6|F|sea|3|1|Late Cretaceous|South Dakota, USA|T:1.05,bR:.46,bW:1.75,belly:0,nL:.3,nR:.17,hL:.5,hH:.3,nar:.4,beak:1,teeth:0,cheek:.2,tL:.55,tR:.1,flip:1.7,fluke:0`;
 /* ---- skins: natural palettes, then rarer ones that turn up through breeding ---- */
 const PAL=[['Fern','#4c5a36','#b3a878','#2a3420'],['Clay','#75563c','#c0a884','#3c2a20'],['Slate','#565e62','#aaa898','#2c3438'],['Sand','#94805a','#cdbf98','#5a4630'],['Rust','#7c4630','#c0a283','#38221c'],['Moss','#3c4a34','#949872','#8a6c30'],['Umber','#5c4c3a','#a8946f','#2a221c'],['Olive','#646038','#bcb084','#7c3e24'],['River','#3e565a','#a0ac9c','#1e2e38'],['Dusk','#564858','#ac9c98','#2c2234'],['Ember','#46302a','#a0745c','#b4522a'],['Reef','#2e5c5a','#b0b090','#c06c34'],['Iris','#48466c','#a8a0b0','#a8803c'],['Tundra','#90908a','#d0ccc0','#4c5054']];
 const RAREP=[['Albino','#d8cec4','#efe8de','#c8a8a0','#d0405c',0],['Midnight','#1c1c20','#3c3a40','#0c0c10','#e8b020',0],['Golden','#a87a24','#e0c878','#6c4410','#fff0a0',1],['Sapphire','#1e3c78','#8ca8c4','#48a0c8','#ffffff',1],['Ruby','#701c24','#b88478','#1c1014','#ffd040',1],['Emerald','#145038','#88b490','#c0a030','#f0f060',1],['Aurora','#2c3a70','#7ab4a8','#b04c98','#80ffe0',1],['Ghost','#a8b4bc','#dce4e8','#647884','#90e0ff',0]];
-const PLN={T:'Large theropod',S:'Spinosaur',R:'Raptor',C:'Small hunter',O:'Ostrich mimic',Z:'Scythe lizard',B:'Sauropod',P:'Early longneck',H:'Duckbill',G:'Ornithopod',K:'Dome head',N:'Horned face',Y:'Stegosaur',A:'Armoured'};
+const PLN={T:'Large theropod',S:'Spinosaur',R:'Raptor',C:'Small hunter',O:'Ostrich mimic',Z:'Scythe lizard',B:'Sauropod',P:'Early longneck',H:'Duckbill',G:'Ornithopod',K:'Dome head',N:'Horned face',Y:'Stegosaur',A:'Armoured',M:'Sea reptile'};
 const strH=s=>{let h=7;for(const c of s)h=Math.imul(h,31)+c.charCodeAt(0)|0;return h>>>0};
 const SPEC=RAW.trim().split('\n').map((l,i)=>{const[p,n,L,d,site,r,herd,era,at,o]=l.split('|'),ov={};if(o)for(const q of o.split(',')){const[k,v]=q.split(':');ov[k]=+v}const h=strH(n);return{i,id:n.toLowerCase(),p,n,L:+L,d,site,r:+r,herd:+herd,era,at,g:genes(p,ov),sk:{p:[0,1,2,3,4,5,6,7,8,10,1,7][h%12],pat:[5,4,1,2,3,6,8,9,7,5][(h>>4)%10],pk:.75+(h>>9)%4*.08}}});
 const byId={};for(const s of SPEC)byId[s.id]=s;
-for(const[k,p,t]of[['tyrannosaurus',6,5],['triceratops',1,4],['brachiosaurus',2,5],['stegosaurus',7,3],['velociraptor',4,1],['parasaurolophus',0,3],['spinosaurus',8,5],['ankylosaurus',6,0],['diplodocus',5,5],['carnotaurus',10,4],['dilophosaurus',0,2],['therizinosaurus',1,1],['pachycephalosaurus',3,2],['allosaurus',7,1],['giganotosaurus',2,1],['gallimimus',3,6]])Object.assign(byId[k].sk,{p,pat:t});
+for(const[k,p,t]of[['tyrannosaurus',6,5],['triceratops',1,4],['brachiosaurus',2,5],['stegosaurus',7,3],['velociraptor',4,1],['parasaurolophus',0,3],['spinosaurus',8,5],['ankylosaurus',6,0],['diplodocus',5,5],['carnotaurus',10,4],['dilophosaurus',0,2],['therizinosaurus',1,1],['pachycephalosaurus',3,2],['allosaurus',7,1],['giganotosaurus',2,1],['gallimimus',3,6],['mosasaurus',8,5],['elasmosaurus',2,9],['ichthyosaurus',8,0],['archelon',0,4],['kronosaurus',6,5],['liopleurodon',2,6],['plesiosaurus',5,0]])Object.assign(byId[k].sk,{p,pat:t});
 /* display length: giants are squeezed and tiny ones enlarged so both are fun to look at */
 const dispL=L=>2.45*Math.pow(L,.69);
 const skinOf=k=>{const P=k.rare?RAREP[k.rare-1]:PAL[k.p];return{c1:P[1],c2:P[2],c3:P[3],ce:P[4]||'#d89a20',pat:k.pat,pk:k.pk||1}};
 const skinName=k=>(k.rare?RAREP[k.rare-1][0]:PAL[k.p][0])+' '+PATS[k.pat].toLowerCase();
 /* crossbreeding: body genes blend, showpieces such as horns and sails are inherited whole, blended or boosted */
-const SHOW=['brow','nose','frill','fsp','dome','tube','fan','twin','helm','sail','plate','tspk','club','armr','bspk','neckS','claw','quill','snag','duck','cheek','thumb'];
+const SHOW=['brow','nose','frill','fsp','dome','tube','fan','twin','helm','sail','plate','tspk','club','armr','bspk','neckS','claw','quill','snag','duck','cheek','thumb','flip','fluke','fin'];
 function rngOf(s){let a=s>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function cross(a,b,seed){const r=rngOf(seed),m=.25+.5*r(),g={};for(const k in G0){const x=a.g[k]||0,y=b.g[k]||0;if(SHOW.includes(k)){const q=r();g[k]=x&&y?lerp(x,y,r())*(q<.3?1.25:1):(x||y)*(q<.22?0:q<.5?.6:q<.85?1:1.2)}else g[k]=lerp(x,y,clamp(m+(r()-.5)*.3,0,1))}
- const qa=a.g.quad>.5,qb=b.g.quad>.5;g.quad=qa===qb?(qa?1:Math.min(.4,g.quad)):r()<.5?1:.3;if(g.quad>.5){const s=qa?a:b;g.arm=Math.max(g.arm,s.g.arm*.85);g.aR=Math.max(g.aR,s.g.aR*.8);g.claw*=.4}else if(qa!==qb){const s=qa?b:a;g.arm=lerp(g.arm,s.g.arm,.7);g.aR=Math.min(g.aR,.1);g.nU=Math.max(g.nU,30)}g.teeth=r()<.5?a.g.teeth:b.g.teeth;g.beak=g.teeth>.5?Math.min(.2,g.beak):Math.max(a.g.beak,b.g.beak);g.rear=0;const L=lerp(a.L,b.L,m)*(.9+.3*r()),d=g.teeth>.5?(a.d!=='P'?a.d:b.d!=='P'?b.d:'M'):'P';return{g,L,d,m}}
+ const qa=a.g.quad>.5,qb=b.g.quad>.5;g.quad=qa===qb?(qa?1:Math.min(.4,g.quad)):r()<.5?1:.3;if(g.quad>.5){const s=qa?a:b;g.arm=Math.max(g.arm,s.g.arm*.85);g.aR=Math.max(g.aR,s.g.aR*.8);g.claw*=.4}else if(qa!==qb){const s=qa?b:a;g.arm=lerp(g.arm,s.g.arm,.7);g.aR=Math.min(g.aR,.1);g.nU=Math.max(g.nU,30)}g.teeth=r()<.5?a.g.teeth:b.g.teeth;g.beak=g.teeth>.5?Math.min(.2,g.beak):Math.max(a.g.beak,b.g.beak);g.rear=0;{const wa=a.g.swim>.5,wb=b.g.swim>.5;if(wa||wb){const sw=wa&&wb||r()<.5;g.swim=sw?1:0;if(sw){const w=wa?a:b;g.flip=Math.max(.7,g.flip||w.g.flip);g.nU=Math.min(g.nU,14);g.H=w.g.H;g.quad=0;if(!g.fluke&&w.g.fluke)g.fluke=w.g.fluke*.8}else{const l=wa?b:a;for(const k of['H','arm','aR','lR','quad','stout'])g[k]=l.g[k];g.nU=Math.max(g.nU,l.g.nU*.7)}}}const L=lerp(a.L,b.L,m)*(.9+.3*r()),d=g.teeth>.5?(a.d!=='P'?a.d:b.d!=='P'?b.d:'M'):'P';return{g,L,d,m}}
 const syl=(a,b)=>{const c=n=>n.replace(/(osaurus|asaurus|saurus|raptor|ceratops|mimus|titan|venator|onyx|tops|docus|therium|ornis|lophus|cephalus|sauropteryx)$/i,'');const A=c(a),B=/(raptor|ceratops|mimus|titan|venator|docus|saurus|onyx)$/i.exec(b);const h=A.slice(0,Math.max(4,Math.min(7,A.length))).replace(/[aeiou]+$/,'');const m=c(b).slice(0,4).toLowerCase().replace(/[aeiou]+$/,'');return(h+'o'+m+(B?/^[aeiou]/.test(B[0])?'':'o':'o')+(B?B[0].toLowerCase():'saurus')).replace(/oo/g,'o').slice(0,18)};

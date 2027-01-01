@@ -20,13 +20,16 @@ const genes=(p,o)=>({...G0,...PLAN[p],...o});
 /* ---- hide: colours and patterns live in the shader, so one body can wear any skin ---- */
 const PATS=['Plain','Tiger','Spots','Bands','Mottled','Saddle','Two tone','Rosettes','Speckled','Dapple'];
 const TMU={value:0};
-function hide(sk,gn,bk){const m=new THREE.MeshStandardMaterial({color:0xffffff,skinning:true,roughness:.72,metalness:0}),L=c=>({value:lin(c)});const u=m.userData.u={tx:{value:SKIN},ts:{value:SCALES},tf:{value:FOLDS},c1:L(sk.c1),c2:L(sk.c2),c3:L(sk.c3),ce:L(sk.ce||'#e0a020'),pat:{value:sk.pat||0},pk:{value:sk.pk===undefined?1:sk.pk},fur:{value:gn.fur||0},sel:{value:0},tm:TMU,sc:{value:1}};
+/* skins sculpted in Blender and shared by every body: red and green slope, blue height, alpha shade of each scale */
+const HIDE={on:{value:0},scaly:{value:SCALES},thick:{value:SCALES},smooth:{value:SCALES},feather:{value:FOLDS},folds:{value:FOLDS}};(()=>{let n=0;const L=new THREE.TextureLoader;for(const k of['scaly','thick','smooth','feather','folds'])L.load('skin_'+k+(k==='folds'?'.jpg':'.webp'),t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;HIDE['_'+k]=t;if(++n===5){for(const q of['scaly','thick','smooth','feather','folds'])HIDE[q].value=HIDE['_'+q];HIDE.on.value=1}})})();
+const hideOf=g=>g.swim>.5?'smooth':g.armr>.3||g.plate>.3||g.frill>.3||g.stout>.6&&g.nL<2?'thick':'scaly';
+function hide(sk,gn,bk){const m=new THREE.MeshStandardMaterial({color:0xffffff,skinning:true,roughness:.72,metalness:0}),L=c=>({value:lin(c)});const u=m.userData.u={tx:{value:SKIN},ts:HIDE[hideOf(gn)],tq:HIDE.feather,tw2:HIDE.folds,nw:HIDE.on,tf:{value:FOLDS},c1:L(sk.c1),c2:L(sk.c2),c3:L(sk.c3),ce:L(sk.ce||'#e0a020'),pat:{value:sk.pat||0},pk:{value:sk.pk===undefined?1:sk.pk},fur:{value:gn.fur||0},sel:{value:0},tm:TMU,sc:{value:1}};
  if(bk){u.bt={value:bk.t.value};u.bo=bk.on;m.defines={...m.defines,BAKED:1}}
- m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n#ifdef BAKED\nvarying vec2 vU;\n#endif\nattribute vec4 aux;attribute float mou;varying vec3 vB,vBN;varying vec4 vA;varying float vM,vWY;').replace('#include <fog_vertex>','#include <fog_vertex>\nvWY=(modelMatrix*vec4(transformed,1.)).y;').replace('#include <begin_vertex>','#include <begin_vertex>\nvB=position;vBN=normal;vA=aux;vM=mou;\n#ifdef BAKED\nvU=uv;\n#endif\n');
+ m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n#ifdef BAKED\nvarying vec2 vU;\n#endif\nattribute vec4 aux;attribute vec3 fld;varying vec3 vF;attribute float mou;varying vec3 vB,vBN;varying vec4 vA;varying float vM,vWY;').replace('#include <fog_vertex>','#include <fog_vertex>\nvWY=(modelMatrix*vec4(transformed,1.)).y;').replace('#include <begin_vertex>','#include <begin_vertex>\nvF=fld;vB=position;vBN=normal;vA=aux;vM=mou;\n#ifdef BAKED\nvU=uv;\n#endif\n');
  s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
 uniform sampler2D tx;uniform vec3 c1,c2,c3,ce;uniform float pat,pk,fur,sel,tm,sc;varying vec3 vB,vBN;varying vec4 vA;varying float vM,vWY;
 vec4 tri(vec3 p,vec3 w){return texture2D(tx,p.zy)*w.x+texture2D(tx,p.xz)*w.y+texture2D(tx,p.xy)*w.z;}
-uniform sampler2D ts,tf;
+uniform sampler2D ts,tf,tq,tw2;uniform float nw;varying vec3 vF;vec2 fdH;
 #ifdef BAKED
 varying vec2 vU;uniform sampler2D bt;uniform float bo;
 #endif
@@ -37,14 +40,15 @@ float cells(vec2 p){vec2 i=floor(p),f=fract(p);float d=9.;for(int y=-1;y<2;y++)f
  .replace('#include <color_fragment>',`#include <color_fragment>
 vec3 tw=pow(abs(normalize(vBN+vec3(1e-5)))+1e-4,vec3(5.));tw/=tw.x+tw.y+tw.z;float hard=step(.5,vA.y),lid=smoothstep(.0,1.,vA.z);vec4 n1=tri(vB*.19,tw),n2=tri(vB*.55,tw);float bel=clamp(vA.x+(n2.r-.5)*.4,0.,1.);bel=smoothstep(.3,.95,bel);
 /* small scales everywhere, bigger ones along the flanks, creases around joints */
-vec4 s1=rel(ts,vB*3.7,tw,0.),s2=rel(ts,vB*7.3+.37,tw,0.),f1=rel(tf,vB*.62,tw,0.),f2=rel(tf,vB*vec3(1.1,1.7,1.7),tw,1.),f3=rel(tf,vB*vec3(2.3,3.6,3.6)+.4,tw,1.);float big=smoothstep(.4,.62,n1.r);
+vec4 s1=vec4(0.),s2=s1,f1=s1,f2=s1,f3=s1;if(nw<.5){s1=rel(ts,vB*3.7,tw,0.);s2=rel(ts,vB*7.3+.37,tw,0.);f1=rel(tf,vB*.62,tw,0.);f2=rel(tf,vB*vec3(1.1,1.7,1.7),tw,1.);f3=rel(tf,vB*vec3(2.3,3.6,3.6)+.4,tw,1.);}float big=smoothstep(.4,.62,n1.r);
 vec3 sl=mix(s2.xyz*2.1,s1.xyz*1.15,big)*.55;float sh=mix(s2.w,s1.w,big);sl+=f1.xyz*(.62+.5*bel);float cr=f1.w;
 sl=mix(sl,f2.xyz*.75+f3.xyz*.5+f1.xyz*.2,fur);sh=mix(sh,f2.w,fur);cr=mix(cr,1.,fur*.6);sl=mix(sl,rel(tf,vB*vec3(1.1,1.1,1.1),tw,0.).xyz*.3+s2.xyz*.12,hard);
 vec4 bk=vec4(.5,.5,1.,0.);
 #ifdef BAKED
 bk=vec4(texture2D(bt,vU).rgb,bo*step(1e-5,vU.x+vU.y));sl=mix(sl,s2.xyz*.28,bk.w*(1.-hard));
 #endif
-float id=mix(tone(vB*7.3+.37,tw),tone(vB*3.7,tw),big)*(1.-fur)+fur*n2.b;sl*=1.-.8*vM;float cav=mix(sh*mix(.6,1.,cr),1.,max(hard*.7,vM));cav=mix(cav,.55+.45*bk.b,bk.w*(1.-hard));
+float fu=fur;if(nw>.5){/* the sculpted hide */vec4 a1=rel(ts,vB*1.85,tw,0.),a2=rel(ts,vB*5.1+.37,tw,0.);s2=a2;float fh=texture2D(tw2,vF.xy).r,fs=vF.z*(1.-.6*fu)*smoothstep(2.6,1.5,length(fwidth(vF.xy))/(length(fwidth(vB))+1e-6));fdH=vec2(texture2D(tw2,vF.xy+dFdx(vF.xy)).r-fh,texture2D(tw2,vF.xy+dFdy(vF.xy)).r-fh)*.021*fs;fu*=smoothstep(.1,.26,vB.y+(n2.r-.5)*.1);vec4 q1=vec4(0.),q2=q1;if(fur>.01){q1=rel(tq,vB*1.9,tw,0.);q2=rel(tq,vB*4.3+.21,tw,0.);}sl=mix(a1.xyz*2.3+a2.xyz*1.1,q1.xyz*1.75+q2.xyz*1.1,fu);sh=mix(a1.w*.7+a2.w*.3,q1.w*.6+q2.w*.4,fu)*.9+.12;cr=mix(1.,.35+.65*fh,min(1.,fs));sl=mix(sl,rel(tf,vB*1.1,tw,0.).xyz*.3+s2.xyz*.05,hard);fdH*=1.-hard;}else fdH=vec2(0.);
+float id=.5;if(nw<.5)id=mix(tone(vB*7.3+.37,tw),tone(vB*3.7,tw),big)*(1.-fur)+fur*n2.b;else id=mix((tone(vB*1.85,tw)-.5)*2.,n2.b,fu);sl*=1.-.8*vM;float cav=mix(sh*mix(.6,1.,cr),1.,max(hard*.7,vM));fdH*=1.-bk.w;cav=mix(cav,.55+.45*bk.b,bk.w*(1.-hard));
 vec3 C=c1;float jit=(id-.5)*.3;float w=(n1.r-.5)*2.+jit*.35,M=0.;vec2 q=vec2(vB.x,vB.y*1.1+abs(vB.z)*.8);
 if(pat<.5)M=0.;else if(pat<1.5)M=smoothstep(.25,.5,sin((q.x+w*.32+q.y*.35)*10.5)*.5+.5+(n2.r-.5)*.5-.12);
 else if(pat<2.5)M=1.-smoothstep(.24,.3,cells(q*4.6+w*.5));else if(pat<3.5)M=smoothstep(.34,.66,sin(q.x*6.2+w*1.3+(n2.r-.5)*2.2)*.5+.5);
@@ -64,7 +68,7 @@ diffuseColor.rgb=C*mix(1.,mix(.64,1.08,smoothstep(.0,.75,cav)),mix(1.,.25,hard))
 #ifdef BAKED
 if(bk.w>.5){vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition);vec2 t0=dFdx(vU),t1=dFdy(vU);vec3 Nn=normalize(normal),q1p=cross(q1,Nn),q0p=cross(Nn,q0),Tg=q1p*t0.x+q0p*t1.x,Bt=q1p*t0.y+q0p*t1.y;float dd=max(dot(Tg,Tg),dot(Bt,Bt));vec2 nx=(bk.xy*2.-1.)*.82;if(dd>0.)normal=normalize((Tg*nx.x+Bt*nx.y)*inversesqrt(dd)+Nn*sqrt(max(.05,1.-dot(nx,nx))));}
 #endif
-if(vA.y<1.5||vA.y>4.5){vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);float k=-.045*sc*(1.-vM*.6);vec2 dH=vec2(dot(sl,dFdx(vB)),dot(sl,dFdy(vB)))*22.*k;vec3 pA=cross(sy,normal),pB=cross(normal,sx);float dt=dot(sx,pA);vec3 nn=abs(dt)*normal-sign(dt)*(dH.x*pA+dH.y*pB);float nl=dot(nn,nn);if(nl>1e-18)normal=nn*inversesqrt(nl);}`)
+if(vA.y<1.5||vA.y>4.5){vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);float k=-.045*sc*(1.-vM*.6);vec2 dH=vec2(dot(sl,dFdx(vB)),dot(sl,dFdy(vB)))*22.*k+fdH*(1.-vM);vec3 pA=cross(sy,normal),pB=cross(normal,sx);float dt=dot(sx,pA);vec3 nn=abs(dt)*normal-sign(dt)*(dH.x*pA+dH.y*pB);float nl=dot(nn,nn);if(nl>1e-18)normal=nn*inversesqrt(nl);}`)
  .replace('#include <aomap_fragment>','#include <aomap_fragment>\n{float oc=mix(cav,1.,hard);reflectedLight.indirectSpecular*=oc*vA.w;reflectedLight.indirectDiffuse*=vA.w*mix(.7,1.,oc);}')
  .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n{float rf=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),3.);totalEmissiveRadiance+=diffuseColor.rgb*(rf*(.16+.3*fur)+.085)+sel*vec3(1.,.72,.2)*(rf*.9+.05)*(.7+.3*sin(tm*5.));}')
  .replace('#include <encodings_fragment>','if(vWY<-.42){float d=clamp((-.42-vWY)/8.,0.,1.);gl_FragColor.rgb=mix(gl_FragColor.rgb*mix(vec3(.85,.98,1.),vec3(.42,.8,.86),d),vec3(.008,.08,.1),d*.35);}if(!(dot(gl_FragColor.rgb,vec3(1.))<9e3))gl_FragColor.rgb=diffuseColor.rgb*.3;\n#include <encodings_fragment>')};return m}
@@ -211,6 +215,9 @@ function sculpt(g,cell=.05,fine=1){cell*=clamp(g.lR/.185,.62,1.02);const t0=perf
  const gm=new THREE.BufferGeometry,F32=a=>new Float32Array(a);gm.setAttribute('position',new THREE.BufferAttribute(F32(P),3));gm.setAttribute('normal',new THREE.BufferAttribute(F32(NO),3));gm.setAttribute('aux',new THREE.BufferAttribute(F32(AU),4));gm.setAttribute('mou',new THREE.BufferAttribute(F32(MO),1));gm.setAttribute('skinIndex',new THREE.BufferAttribute(new Uint16Array(SI),4));gm.setAttribute('skinWeight',new THREE.BufferAttribute(F32(SW),4));
  for(let i=0;i<IX.length;i+=3){const a=IX[i]*3,b=IX[i+1]*3,c=IX[i+2]*3,ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2];if((uy*vz-uz*vy)*(NO[a]+NO[b]+NO[c])+(uz*vx-ux*vz)*(NO[a+1]+NO[b+1]+NO[c+1])+(ux*vy-uy*vx)*(NO[a+2]+NO[b+2]+NO[c+2])<0){const t=IX[i+1];IX[i+1]=IX[i+2];IX[i+2]=t}}
  gm.setIndex(new THREE.BufferAttribute(P.length/3>65535?new Uint32Array(IX):new Uint16Array(IX),1));let ymin=9,ymax=0;for(let i=1;i<P.length;i+=3){ymin=Math.min(ymin,P[i]);ymax=Math.max(ymax,P[i])}
+ {const nV=P.length/3,F=new Float32Array(nV*3),J=[],add=(p,r,k)=>J.push([p[0],p[1],Math.abs(p[2]),1/(r*r),k]),sz=Math.sqrt(H);if(!SW8){add(kn,.2*sz,.9);add(an,.19*sz,.95);add(th,.34*sz,.5);add(el,.15*sz,.85);add(wr,.12*sz,.8);add(sh,.2*sz,.22)}for(const p of neck)add(p,Math.max(.26,g.nR*1.5),SW8?.3:.5);add(tail[0],.5,.32);
+  const Q2=[[tip[0]-.3,tip[1],0],...tail.slice().reverse(),hips,mid,chest,...neck,hd,[hd[0]+hL+.3,hd[1],0]],cu=[0],sg=[];for(let i=0;i<Q2.length-1;i++){const dx=Q2[i+1][0]-Q2[i][0],dy=Q2[i+1][1]-Q2[i][1],l=Math.hypot(dx,dy)||1e-6;sg.push([Q2[i][0],Q2[i][1],dx/l,dy/l,l]);cu.push(cu[i]+l)}
+  const limb=BN.map(b=>/^(th|sk|mt|ft|ua|fa|ha)[LR]$/.test(b)?1:0),hb=BN.map(b=>b==='head'||b==='jaw'?1:0);for(let i=0;i<nV;i++){const q=i*3,x=P[q],y=P[q+1],z=P[q+2];let lw=0,hw2=0;for(let k=0;k<4;k++){lw+=limb[SI[i*4+k]]*SW[i*4+k];hw2+=hb[SI[i*4+k]]*SW[i*4+k]}let a,b;if(lw>.5){a=y*1.1+x*.35;b=(x+z)*.2}else{let W3=0,S3=0;for(let j=0;j<sg.length;j++){const s=sg[j],t=clamp((x-s[0])*s[2]+(y-s[1])*s[3],0,s[4]),d=Math.hypot(x-s[0]-s[2]*t,y-s[1]-s[3]*t,z),w=Math.exp(-d*14)+1e-12;W3+=w;S3+=w*(cu[j]+t)}a=S3/W3;b=(y+z*.6)*.2}let f=.09;for(const j of J){const d=((x-j[0])**2+(y-j[1])**2+(Math.abs(z)-j[2])**2)*j[3];if(d<5)f+=Math.exp(-d)*j[4]}f+=.2*clamp(-NO[q+1],0,1)*(1-hw2)*(1-lw);F[q]=a*1.05;F[q+1]=b*1.05;F[q+2]=AU[i*4+1]>.5?0:Math.min(1.25,f)*(1-.72*hw2)*(1-MO[i])*(1-Math.abs(lw-.5)*0)*Math.pow(Math.abs(lw-.5)*2,2.5)}gm.setAttribute('fld',new THREE.BufferAttribute(F,3))}
  const len=hd[0]+hL-tip[0];return{g:gm,BN,pos,par,Q,len,h:ymax,hipH:H,H,gn:g,x0:tip[0],x1:hd[0]+hL,nk:nn,ms:performance.now()-t0,tris:IX.length/3}}
 /* ---- cache of shapes ---- */
 /* hand finished bodies: same skeleton and genes, but the surface comes from Blender */

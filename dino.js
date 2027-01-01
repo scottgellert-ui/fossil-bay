@@ -20,12 +20,16 @@ const genes=(p,o)=>({...G0,...PLAN[p],...o});
 /* ---- hide: colours and patterns live in the shader, so one body can wear any skin ---- */
 const PATS=['Plain','Tiger','Spots','Bands','Mottled','Saddle','Two tone','Rosettes','Speckled','Dapple'];
 const TMU={value:0};
-function hide(sk,gn){const m=new THREE.MeshStandardMaterial({color:0xffffff,skinning:true,roughness:.72,metalness:0}),L=c=>({value:lin(c)});const u=m.userData.u={tx:{value:SKIN},ts:{value:SCALES},tf:{value:FOLDS},c1:L(sk.c1),c2:L(sk.c2),c3:L(sk.c3),ce:L(sk.ce||'#e0a020'),pat:{value:sk.pat||0},pk:{value:sk.pk===undefined?1:sk.pk},fur:{value:gn.fur||0},sel:{value:0},tm:TMU,sc:{value:1}};
- m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aux;attribute float mou;varying vec3 vB,vBN;varying vec4 vA;varying float vM,vWY;').replace('#include <fog_vertex>','#include <fog_vertex>\nvWY=(modelMatrix*vec4(transformed,1.)).y;').replace('#include <begin_vertex>','#include <begin_vertex>\nvB=position;vBN=normal;vA=aux;vM=mou;');
+function hide(sk,gn,bk){const m=new THREE.MeshStandardMaterial({color:0xffffff,skinning:true,roughness:.72,metalness:0}),L=c=>({value:lin(c)});const u=m.userData.u={tx:{value:SKIN},ts:{value:SCALES},tf:{value:FOLDS},c1:L(sk.c1),c2:L(sk.c2),c3:L(sk.c3),ce:L(sk.ce||'#e0a020'),pat:{value:sk.pat||0},pk:{value:sk.pk===undefined?1:sk.pk},fur:{value:gn.fur||0},sel:{value:0},tm:TMU,sc:{value:1}};
+ if(bk){u.bt={value:bk.t.value};u.bo=bk.on;m.defines={...m.defines,BAKED:1}}
+ m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n#ifdef BAKED\nvarying vec2 vU;\n#endif\nattribute vec4 aux;attribute float mou;varying vec3 vB,vBN;varying vec4 vA;varying float vM,vWY;').replace('#include <fog_vertex>','#include <fog_vertex>\nvWY=(modelMatrix*vec4(transformed,1.)).y;').replace('#include <begin_vertex>','#include <begin_vertex>\nvB=position;vBN=normal;vA=aux;vM=mou;\n#ifdef BAKED\nvU=uv;\n#endif\n');
  s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
 uniform sampler2D tx;uniform vec3 c1,c2,c3,ce;uniform float pat,pk,fur,sel,tm,sc;varying vec3 vB,vBN;varying vec4 vA;varying float vM,vWY;
 vec4 tri(vec3 p,vec3 w){return texture2D(tx,p.zy)*w.x+texture2D(tx,p.xz)*w.y+texture2D(tx,p.xy)*w.z;}
 uniform sampler2D ts,tf;
+#ifdef BAKED
+varying vec2 vU;uniform sampler2D bt;uniform float bo;
+#endif
 /* slope of a tiled height sheet seen from three sides. returns slope in body space, height in w */
 vec4 rel(sampler2D t,vec3 p,vec3 w,float sw){vec4 a=texture2D(t,mix(p.zy,p.yz,sw)),b=texture2D(t,mix(p.xz,p.zx,sw)),c=texture2D(t,mix(p.xy,p.yx,sw));vec2 A=mix(a.xy,a.yx,sw)-.5,B=mix(b.xy,b.yx,sw)-.5,C=mix(c.xy,c.yx,sw)-.5;return vec4(vec3(0.,A.y,A.x)*w.x+vec3(B.x,0.,B.y)*w.y+vec3(C.x,C.y,0.)*w.z,a.z*w.x+b.z*w.y+c.z*w.z);}
 float tone(vec3 p,vec3 w){return texture2D(ts,p.zy).a*w.x+texture2D(ts,p.xz).a*w.y+texture2D(ts,p.xy).a*w.z;}
@@ -36,7 +40,11 @@ vec3 tw=pow(abs(normalize(vBN+vec3(1e-5)))+1e-4,vec3(5.));tw/=tw.x+tw.y+tw.z;flo
 vec4 s1=rel(ts,vB*3.7,tw,0.),s2=rel(ts,vB*7.3+.37,tw,0.),f1=rel(tf,vB*.62,tw,0.),f2=rel(tf,vB*vec3(1.1,1.7,1.7),tw,1.),f3=rel(tf,vB*vec3(2.3,3.6,3.6)+.4,tw,1.);float big=smoothstep(.4,.62,n1.r);
 vec3 sl=mix(s2.xyz*2.1,s1.xyz*1.15,big)*.55;float sh=mix(s2.w,s1.w,big);sl+=f1.xyz*(.62+.5*bel);float cr=f1.w;
 sl=mix(sl,f2.xyz*.75+f3.xyz*.5+f1.xyz*.2,fur);sh=mix(sh,f2.w,fur);cr=mix(cr,1.,fur*.6);sl=mix(sl,rel(tf,vB*vec3(1.1,1.1,1.1),tw,0.).xyz*.3+s2.xyz*.12,hard);
-float id=mix(tone(vB*7.3+.37,tw),tone(vB*3.7,tw),big)*(1.-fur)+fur*n2.b;sl*=1.-.8*vM;float cav=mix(sh*mix(.6,1.,cr),1.,max(hard*.7,vM));
+vec4 bk=vec4(.5,.5,1.,0.);
+#ifdef BAKED
+bk=vec4(texture2D(bt,vU).rgb,bo*step(1e-5,vU.x+vU.y));sl=mix(sl,s2.xyz*.28,bk.w*(1.-hard));
+#endif
+float id=mix(tone(vB*7.3+.37,tw),tone(vB*3.7,tw),big)*(1.-fur)+fur*n2.b;sl*=1.-.8*vM;float cav=mix(sh*mix(.6,1.,cr),1.,max(hard*.7,vM));cav=mix(cav,.55+.45*bk.b,bk.w*(1.-hard));
 vec3 C=c1;float jit=(id-.5)*.3;float w=(n1.r-.5)*2.+jit*.35,M=0.;vec2 q=vec2(vB.x,vB.y*1.1+abs(vB.z)*.8);
 if(pat<.5)M=0.;else if(pat<1.5)M=smoothstep(.25,.5,sin((q.x+w*.32+q.y*.35)*10.5)*.5+.5+(n2.r-.5)*.5-.12);
 else if(pat<2.5)M=1.-smoothstep(.24,.3,cells(q*4.6+w*.5));else if(pat<3.5)M=smoothstep(.34,.66,sin(q.x*6.2+w*1.3+(n2.r-.5)*2.2)*.5+.5);
@@ -49,9 +57,13 @@ C*=.7+.46*n1.r+.2*n2.r;C*=.9+.2*id;C=mix(C,C*vec3(.5,.49,.53),smoothstep(.22,.0,
 C=mix(vec3(dot(C,vec3(.3,.55,.15))),C,.78)*1.36;
 vec3 horn=mix(vec3(.07,.055,.042),vec3(.46,.38,.27),clamp(vA.x+(n2.r-.5)*.5,0.,1.));horn*=(.72+.5*texture2D(tf,vec2(vB.y*1.3,vB.x*.8)).b)*mix(.55,1.,smoothstep(.08,.45,vA.x));C=mix(C,horn,step(.5,vA.y)*(1.-step(1.5,vA.y)));C=mix(C,mix(vec3(.07,.014,.016),vec3(.17,.045,.045),n2.r),vM);
 if(vA.y>5.5)C=mix(vec3(.13,.03,.032),vec3(.27,.085,.08),n2.r*.6+vA.x*.4);else if(vA.y>4.5)C=mix(vec3(.3,.2,.1),vec3(.66,.6,.45),smoothstep(.2,.75,vA.x));else if(vA.y>1.5&&vA.y<2.6){float r=vA.x,a=atan(vA.z,sqrt(max(0.,1.-r*r-vA.z*vA.z))+.001);float fib=.75+.5*texture2D(tx,vec2(a*.8,r*.7)).b;C=ce*fib*mix(.5,1.,smoothstep(.62,.9,r));C=mix(vec3(.012,.01,.008),C,smoothstep(.56,.66,r));float slit=vA.y>2.2?1.-smoothstep(.055,.075,1.-r):step(.7,r)*(1.-smoothstep(.07,.1,abs(vA.z)));C=mix(C,vec3(.004),slit);}
-diffuseColor.rgb=C*mix(1.,mix(.64,1.08,smoothstep(.0,.75,cav)),mix(1.,.25,hard))*mix(.4,1.,vA.w);`)
+diffuseColor.rgb=C*mix(1.,mix(.64,1.08,smoothstep(.0,.75,cav)),mix(1.,.25,hard))*mix(.4,1.,vA.w)*mix(1.,.3+.78*bk.b,bk.w);`)
  .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(.95,.58,cav),.96,fur);roughnessFactor=mix(roughnessFactor,.42,hard);if(vA.y>1.5&&vA.y<2.6)roughnessFactor=.05;roughnessFactor=mix(roughnessFactor,.3,vM);')
  .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+
+#ifdef BAKED
+if(bk.w>.5){vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition);vec2 t0=dFdx(vU),t1=dFdy(vU);vec3 Nn=normalize(normal),q1p=cross(q1,Nn),q0p=cross(Nn,q0),Tg=q1p*t0.x+q0p*t1.x,Bt=q1p*t0.y+q0p*t1.y;float dd=max(dot(Tg,Tg),dot(Bt,Bt));vec2 nx=(bk.xy*2.-1.)*.82;if(dd>0.)normal=normalize((Tg*nx.x+Bt*nx.y)*inversesqrt(dd)+Nn*sqrt(max(.05,1.-dot(nx,nx))));}
+#endif
 if(vA.y<1.5||vA.y>4.5){vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);float k=-.045*sc*(1.-vM*.6);vec2 dH=vec2(dot(sl,dFdx(vB)),dot(sl,dFdy(vB)))*22.*k;vec3 pA=cross(sy,normal),pB=cross(normal,sx);float dt=dot(sx,pA);vec3 nn=abs(dt)*normal-sign(dt)*(dH.x*pA+dH.y*pB);float nl=dot(nn,nn);if(nl>1e-18)normal=nn*inversesqrt(nl);}`)
  .replace('#include <aomap_fragment>','#include <aomap_fragment>\n{float oc=mix(cav,1.,hard);reflectedLight.indirectSpecular*=oc*vA.w;reflectedLight.indirectDiffuse*=vA.w*mix(.7,1.,oc);}')
  .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n{float rf=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),3.);totalEmissiveRadiance+=diffuseColor.rgb*(rf*(.16+.3*fur)+.085)+sel*vec3(1.,.72,.2)*(rf*.9+.05)*(.7+.3*sin(tm*5.));}')
@@ -194,11 +206,13 @@ function sculpt(g,cell=.05,fine=1){cell*=clamp(g.lR/.185,.62,1.02);const t0=perf
  gm.setIndex(new THREE.BufferAttribute(P.length/3>65535?new Uint32Array(IX):new Uint16Array(IX),1));let ymin=9,ymax=0;for(let i=1;i<P.length;i+=3){ymin=Math.min(ymin,P[i]);ymax=Math.max(ymax,P[i])}
  const len=hd[0]+hL-tip[0];return{g:gm,BN,pos,par,Q,len,h:ymax,hipH:H,H,gn:g,x0:tip[0],x1:hd[0]+hL,nk:nn,ms:performance.now()-t0,tris:IX.length/3}}
 /* ---- cache of shapes ---- */
-const shapes=new Map;function shape(gn,key,cell=.05,fine=1){const k=key+'@'+cell;let s=shapes.get(k);if(s){shapes.delete(k);shapes.set(k,s);return s}s=sculpt(gn,cell,fine);shapes.set(k,s);if(shapes.size>70){for(const[q,o]of shapes)if(!(o.use>0)&&o!==s){o.g.dispose();shapes.delete(q);break}}return s}
+/* hand finished bodies: same skeleton and genes, but the surface comes from Blender */
+const FINE={};(()=>{if(typeof REX==='undefined')return;const s=atob(REX.d),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);const h=REX.h,g=(T,k)=>new T(u.buffer,h[k][0],h[k][1]),f=(a,k)=>{const o=new Float32Array(a.length);for(let i=0;i<a.length;i++)o[i]=a[i]*k;return o},G=new THREE.BufferGeometry,A=(n,a,c)=>G.setAttribute(n,new THREE.BufferAttribute(a,c));A('position',f(g(Int16Array,'pos'),1/9000),3);A('normal',f(g(Int8Array,'nor'),1/127),3);A('aux',f(g(Int16Array,'aux'),1/4000),4);A('mou',f(g(Uint8Array,'mou'),1/255),1);A('uv',f(g(Uint16Array,'uv'),1/65535),2);A('skinIndex',new Uint16Array(g(Uint8Array,'si')),4);const w=f(g(Uint8Array,'sw'),1/255);for(let i=0;i<w.length;i+=4){const t=w[i]+w[i+1]+w[i+2]+w[i+3]||1;for(let k=0;k<4;k++)w[i+k]/=t}A('skinWeight',w,4);G.setIndex(new THREE.BufferAttribute(new Uint16Array(g(Uint16Array,'idx')),1));const on={value:0},t=new THREE.TextureLoader().load('rex.jpg',()=>{on.value=1});t.anisotropy=4;FINE.tyrannosaurus={g:G,t:{value:t},on}})();
+const shapes=new Map;function shape(gn,key,cell=.05,fine=1){const k=key+'@'+cell;let s=shapes.get(k);if(s){shapes.delete(k);shapes.set(k,s);return s}s=sculpt(gn,cell,fine);if(fine&&FINE[key]){s.g.dispose();s.g=FINE[key].g.clone();s.tris=s.g.index.count/3}shapes.set(k,s);if(shapes.size>70){for(const[q,o]of shapes)if(!(o.use>0)&&o!==s){o.g.dispose();shapes.delete(q);break}}return s}
 /* ---- a living body: skeleton plus motion ---- */
 const QK={roar:7,bite:15,ram:10,hurt:16,rear:6,swing:11,claw:10,bow:5};
 class Body{constructor(gn,key,skin,cell,fine){this.m=shape(gn,key,cell,fine);this.m.use=(this.m.use||0)+1;const m=this.m;this.gn=gn;this.b={};const L=m.BN.map(n=>{const b=new THREE.Bone;this.b[n]=b;return b});m.BN.forEach(n=>{const p=m.pos[n],q=m.par[n];if(q){const o=m.pos[q];this.b[n].position.set(p[0]-o[0],p[1]-o[1],p[2]-o[2]);this.b[q].add(this.b[n])}else this.b[n].position.set(...p)});
-  this.mat=hide(skin,gn);this.mesh=new THREE.SkinnedMesh(m.g,this.mat);this.mesh.add(this.b.hips);this.root=new THREE.Group;this.root.add(this.mesh);this.mesh.updateMatrixWorld(true);this.mesh.bind(new THREE.Skeleton(L));this.mesh.castShadow=true;this.mesh.receiveShadow=true;this.mesh.frustumCulled=false;this.rest={};for(const n in this.b)this.rest[n]=this.b[n].position.clone();this.ph=rnd(7);this.w={eat:0,drink:0,roar:0,sleep:0,look:0,bite:0,ram:0,rear:0,bow:0,hurt:0,swing:0,claw:0,nuz:0};this.t=rnd(50);this.jaw=0;this.turn=0;
+  this.mat=hide(skin,gn,FINE[key]);this.mesh=new THREE.SkinnedMesh(m.g,this.mat);this.mesh.add(this.b.hips);this.root=new THREE.Group;this.root.add(this.mesh);this.mesh.updateMatrixWorld(true);this.mesh.bind(new THREE.Skeleton(L));this.mesh.castShadow=true;this.mesh.receiveShadow=true;this.mesh.frustumCulled=false;this.rest={};for(const n in this.b)this.rest[n]=this.b[n].position.clone();this.ph=rnd(7);this.w={eat:0,drink:0,roar:0,sleep:0,look:0,bite:0,ram:0,rear:0,bow:0,hurt:0,swing:0,claw:0,nuz:0};this.t=rnd(50);this.jaw=0;this.turn=0;
   /* how far each neck joint must bend for the mouth to reach the ground */const g=gn,P=m.pos;const hy=(a,s)=>{let ang=0,x=0,y=P.hips[1];const seq=['hips','spine','chest','n0','n1','n2','n3','head'];let py=P.hips[1];for(let i=1;i<seq.length;i++){const o=P[seq[i-1]],p=P[seq[i]],n=seq[i-1];ang+=n==='hips'?-s:n[0]==='n'?-a:n==='chest'?-a*.4:0;const dx=p[0]-o[0],dy=p[1]-o[1];py+=dx*Math.sin(ang)+dy*Math.cos(ang)}ang-=a*.6;return py+g.hL*.8*Math.sin(ang)-g.hH*.3};
   let s=m.Q?0:.12;this.dA=.2;for(let k=0;k<40;k++){this.dA=.1+k*.025;if(hy(this.dA,s)<.2)break;if(k>18&&!m.Q)s=Math.min(.75,s+.05)}this.dS=s}
  /* a lighter copy of the skin for far away, on the same skeleton */

@@ -8,7 +8,7 @@ const Life={
  armed:a=>{const g=a.s.g;return a.s.d!=='P'||g.brow+g.nose+g.dome+g.club+g.tspk+(g.claw>1?1:0)>.5},
  rivals(a,b){if(a.d.sp===b.d.sp)return a.d.sx===b.d.sx&&a.d.age>.8&&b.d.age>.8;return a.s.d!=='P'&&b.s.d!=='P'&&a.d.age>.6&&b.d.age>.6&&Math.max(a.q.size,b.q.size)<Math.min(a.q.size,b.q.size)*2.6},
  couple:(a,b)=>a.d.sp===b.d.sp&&a.d.sx!==b.d.sx&&a.d.age>=1&&b.d.age>=1&&!(a.d.egg>=0)&&!(b.d.egg>=0),
- room:()=>G.D.length+G.eggs.length+G.C.reduce((s,c)=>s+c.n.length,0)<DMAX,
+ room:()=>!G.visit&&G.D.length+G.eggs.length+G.C.reduce((s,c)=>s+c.n.length,0)<DMAX,
  /* called whenever an animal is choosing what to do next. true means it has chosen */
  think(a,e,mates){const d=a.d;if(!e)return false;
   if(d.egg===0)return this.goLay(a,e);

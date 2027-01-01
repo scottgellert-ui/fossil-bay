@@ -3,7 +3,7 @@ const TRK=new Uint8Array(GX*GZ);
 const Safari={J:[],tour:null,cut:new Set,far:0,
  cells(){return G.trk||(G.trk=[])},
  /* open ground, paths and the inside of pens can carry a track. water, buildings and big things can't */
- ok(k){if(TRK[k]||k===GK||k===GK2)return false;const o=occ[k];if(o===3)return false;if(o>=1000&&enc(o-1000).type===4)return false;const x=cx(k%GX),z=cz(k/GX|0);for(const q of G.I){const T=ITEM[q.k];if(T.w2||T.lag||T.pl)continue;const r=(T.fl?T.s*.9:T.r)+1.6;if(Math.abs(q.x-x)<r&&Math.abs(q.z-z)<r)return false}return true},
+ ok(k){if(TRK[k]||k===GK||k===GK2)return false;const o=occ[k];if(o===3)return false;if(o>=1000&&enc(o-1000).type>3)return false;const x=cx(k%GX),z=cz(k/GX|0);for(const q of G.I){const T=ITEM[q.k];if(T.w2||T.lag||T.pl)continue;const r=(T.fl?T.s*.9:T.r)+1.6;if(Math.abs(q.x-x)<r&&Math.abs(q.z-z)<r)return false}return true},
  set(k,v){TRK[k]=v;const L=this.cells(),i=L.indexOf(k);if(v&&i<0)L.push(k);else if(!v&&i>=0)L.splice(i,1)},
  paint(k,v){if(!pathM[k])W.paint(1,cx(k%GX),cz(k/GX|0),1.9,1.9,v?235:0);W.paint(3,cx(k%GX),cz(k/GX|0),2,2,v?0:pathM[k]?0:255)},
  lay(L){for(const k of L){this.set(k,1);this.paint(k,1);for(const o of G.I.slice())if(ITEM[o.k].pl&&!ITEM[o.k].lag&&!ITEM[o.k].w2&&gk(ci(o.x),cj(o.z))===k)remove(o)}this.change()},
@@ -36,7 +36,7 @@ const Safari={J:[],tour:null,cut:new Set,far:0,
 /* ---- shows ---- */
 const Shows={s:null,
  arena(){return G.I.find(o=>o.k==='arena'&&!o.dmg)},
- can(){return A.filter(a=>!a.q.swim&&!a.out&&!a.carried&&!a.pr&&a.d.age>=.9&&!a.d.wild&&!a.d.sick&&a.d.hp>50)},
+ can(){return A.filter(a=>!a.q.swim&&!a.q.fly&&!a.out&&!a.carried&&!a.pr&&a.d.age>=.9&&!a.d.wild&&!a.d.sick&&a.d.hp>50)},
  start(L,auto){const o=this.arena();if(!o||this.s||!L.length)return;const q=(o.q||0)*PI/2,M=[];L=L.slice(0,2);L.forEach((a,i)=>{a.idle(0);M.push({a,x:a.d.x,z:a.d.z,r:a.d.a,p:null});a.carried=1;a.show=1;a.y=0});this.s={o,q,M,t:0,n:L.length,f:0,pz:[]};if(!this.cr||this.crW!==W){this.cr=makeCrowd();W.S.add(this.cr);this.crW=W}this.cr.visible=true;this.cr.position.set(o.x,0,o.z);this.cr.rotation.y=q;this.place(M[0],0,15);if(M[1])this.place(M[1],3,17);for(const m of M)m.a.d.a=q+PI/2;Sn.fan();if(!auto){close();foll=null;W.gT.set(o.x,0,o.z);W.gD=46;W.gP=.42;W.gY=q+.5}},
  /* arena coordinates: z runs out through the front gate */
  place(m,x,z){const s=this.s,c=Math.cos(s.q),n=Math.sin(s.q);m.a.d.x=s.o.x+c*x+n*z;m.a.d.z=s.o.z-n*x+c*z;m.lx=x;m.lz=z},

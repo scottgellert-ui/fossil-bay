@@ -19,7 +19,7 @@ const Walk={on:0,x:0,z:0,yaw:0,pit:0,jx:0,jy:0,bob:0,foot:0,
   /* the world follows the walker, so grass and shadows are sharp right here */
   const S=Math.sin(this.yaw),C=Math.cos(this.yaw);W.gT.set(this.x-S*9,0,this.z-C*9);W.T.copy(W.gT);W.gD=W.dist=15;W.gY=W.yaw=this.yaw;W.look=0;
   if(J)return;/* animals notice you */
-  this.near=(this.near||0)-dt;const inside=this.zone(this.x,this.z)>0;for(const a of A){if(a.q.swim||a.by||a.carried)continue;const d=Math.hypot(a.d.x-this.x,a.d.z-this.z);if(a.v>.1&&a.q.size>20&&d<26){const k=Math.sin((a.ph||W.t*3)*1);if(this.lk!==(k>0)&&k>0)W.shake=Math.max(W.shake,.16*(1-d/26));this.lk=k>0}
+  this.near=(this.near||0)-dt;const inside=this.zone(this.x,this.z)>0;for(const a of A){if(a.q.swim||a.by||a.carried||a.y>.5)continue;const d=Math.hypot(a.d.x-this.x,a.d.z-this.z);if(a.v>.1&&a.q.size>20&&d<26){const k=Math.sin((a.ph||W.t*3)*1);if(this.lk!==(k>0)&&k>0)W.shake=Math.max(W.shake,.16*(1-d/26));this.lk=k>0}
    if(d<a.R+1.4&&inside){const k=(a.R+1.4)/(d||1),nx=a.d.x+(this.x-a.d.x)*k,nz=a.d.z+(this.z-a.d.z)*k;if(this.can(this.x,this.z,nx,nz)){this.x=nx;this.z=nz}}
    if(inside&&a.s.d!=='P'&&a.q.size>3&&a.d.age>.4&&a.st!=='sleep'&&d<a.R+5.5&&a.d.enc===this.zone(this.x,this.z)){const g=this.gateOf(a.d.enc);a.say(1);W.shake=.6;W.flash=1;Sn.no();if(g){const o=enc(a.d.enc);this.x=cx(g.o[0]);this.z=cz(g.o[1]);this.yaw=Math.atan2(-(g.x-this.x),-(g.z-this.z))}toast(a.d.n+' chased you out!');return}
    if(this.near<=0&&d<20&&a.s.d!=='P'&&a.q.size>8&&(a.st==='idle'||a.st==='walk')&&!a.pr&&Math.random()<dt*.12){this.near=14;a.d.a=Math.atan2(-(this.z-a.d.z),this.x-a.d.x);a.idle(0);a.say(1)}}},

@@ -1,6 +1,6 @@
 # Fossil Bay
 
-A 3D dinosaur park game that runs in the browser. Dig up DNA, hatch 170 real species on land and in the water, draw their enclosures, look after your guests and cross any two animals in the gene lab. Animals fight, court and lay eggs you can collect and hatch.
+A 3D dinosaur park game that runs in the browser. Dig up DNA, hatch 170 real species on land and in the water, draw their enclosures, look after your guests and cross any two animals in the gene lab. Animals fight, court and lay eggs you can collect and hatch. Earthquakes and tornadoes hit, wild dinosaurs wander in, contracts pay out, and a second island opens at five stars.
 
 Two players: open Friends, connect two devices with a five letter code, then visit each other's park and send eggs, dinosaurs and hybrids. Short codes work without connecting. The live link uses PeerJS (MIT licence) and its public connection server.
 

@@ -9,6 +9,7 @@ const Sn={init(c){if(c)this.c=c;if(this.ac){if(this.ac.state!=='running')this.ac
  place(d){const dx=d.x-W.T.x,dz=d.z-W.T.z,D=Math.hypot(dx,dz)+W.dist*.45;return[1/(1+Math.pow(D/38,2)),(dx*Math.cos(W.yaw)-dz*Math.sin(W.yaw))/50]},
  roar(a,v=1){if(!this.ac||!this.roars)return;const now=this.ac.currentTime;if(now-(this.lr||-9)<.5)return;this.lr=now;const p=VOICE[a.s.p]||'saur',sz=a.q.size*lerp(.35,1,a.d.age),id=a.d.id||7,r=clamp(1.95-Math.log2(sz)*.29,.72,1.9)*(1+(id%7-3)*.018)*(a.s.d==='P'?.94:1),[g,pan]=this.place(a.d);this.buf(this.roars,CLIP[p][id%4],3.5,v*g*clamp(.25+sz*.05,.3,1)*.95,r,.3,pan)},
  baby(s){if(this.roars)this.buf(this.roars,CLIP[VOICE[s.p]||'wing'][1],2.6,.34,2.05,.3)},
+ foot(p){if(!this.ac)return;this.noise(p?900:420,.07,.05,0)},shut(){if(!this.ac)return;this.noise(3200,.05,.3,0);setTimeout(()=>this.noise(1800,.07,.25,0),70)},
  step(a){const[g,p]=this.place(a.d);this.buf(this.roars,CLIP.step[0],1,g*clamp(a.q.size*.02,.1,.6),rnd(1.05,.85),.1,p)},
  splash(a,v=1){if(!this.ac)return;const[g]=this.place(a.d);this.noise(700,.7*v+.3,.5*g*v,.5);this.noise(2600,.5*v+.2,.28*g*v,.6)},
  gate(){if(!this.ac)return;for(let i=0;i<9;i++)this.osc(92+i*5+rnd(12),.15+i*.13,.22,.05,'sawtooth',70+rnd(40));this.noise(240,1.6,.3,.7);setTimeout(()=>this.thud(2),1150)},

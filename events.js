@@ -8,9 +8,13 @@ const Ev={
  /* ---- when things happen ---- */
  second(){if(G.visit||G.demo)return;for(const a of A)if(a.d.wild){a.d.hun=a.d.thi=80;a.d.com=60;if(!a.want2&&(a.stay-=1)<=0&&!a.bye){a.bye=1;if(a.st!=='roar')a.T=0}}
   if(G.evT===undefined)G.evT=rnd(620,460);if(G.wdT===undefined)G.wdT=rnd(260,170);
-  if(G.dis!==false&&!this.e&&(free()||G.lv>=2)&&G.E.length&&(G.evT-=1)<=0){G.evT=rnd(680,430)*(G.isl?.75:1);this.start(Math.random()<.5?'quake':'tornado')}
+  if(G.dis!==false&&!this.e&&(free()||G.lv>=2)&&G.E.length&&(G.evT-=1)<=0){G.evT=rnd(900,420);if(this.today()){this.mark();const r=Math.random();if(r<.36)this.start('quake');else if(r<.72)this.start('tornado');else{W.gRain=1;G.wx=rnd(60,40);G.storm=1;alertMsg('Storm coming. It could break timber and steel fences.',null,1)}}}
   if(G.E.length&&A.length&&!A.some(a=>a.d.wild)&&(G.wdT-=1)<=0){G.wdT=rnd(430,260);this.wild()}
   Jobs.second()},
+ /* at most one natural disaster per real day, whichever park or island you are in */
+ day(){const d=new Date;return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()},
+ today(){return(this.last||store.get('disaster',''))!==this.day()},
+ mark(){this.last=this.day();store.set('disaster',this.last)},
  /* somewhere with things in it */
  spotIn(){const L=[];for(const e of G.E)if(e.type!==4)L.push([e.mx,e.mz],[e.mx,e.mz]);for(const o of G.I)if(ITEM[o.k].w2&&!ITEM[o.k].one)L.push([o.x,o.z]);const p=L.length?pick(L):[0,20];return[p[0]+rnd(10,-10),p[1]+rnd(10,-10)]},
  start(k){if(this.e||G.visit)return;undo=null;const[x,z]=this.spotIn();const e=this.e={k,ph:'warn',t:k==='quake'?10:16,x,z,p:0,c:[],rep:{f:0,b:0,p:0,h:0},hit:new Set,siren:0,isl:G};if(k==='tornado'){const a=rnd(6.28);e.dx=Math.cos(a);e.dz=Math.sin(a);e.x=clamp(x-e.dx*75,X0-12,X1+12);e.z=clamp(z-e.dz*75,Z0-12,Z1);const l=Math.hypot(x-e.x,z-e.z)||1;e.dx=(x-e.x)/l;e.dz=(z-e.z)/l;e.run=l+62;G.wx0=W.gRain;W.gRain=1;Sn.alarm()}else Sn.thunder();Sn.warn();this.bar()},
@@ -18,7 +22,7 @@ const Ev={
  near(g){const e=this.e;return!!e&&e.ph==='go'&&(e.k==='quake'?Math.hypot(g.x-e.x,g.z-e.z)<45:Math.hypot(g.x-e.x,g.z-e.z)<32)},
  /* ---- breaking things ---- */
  fence(e,d){if(d.id===e.gate||e.br[d.id]||e.type===4)return;e.br[d.id]=1;this.e.rep.f++;this.fx=1;W.dust(d.x,d.z,4,2)},
- thing(o){const T=ITEM[o.k],R=this.e.rep;if(T.one||T.lag||T.fl)return;if(T.w2){if(o.dmg)return;o.dmg=1;o.o.tl=.05*(Math.random()<.5?-1:1);W.pools[T.m||o.k].dirty=1;R.b++;W.dust(o.x,o.z,18,5);Sn.thud(2);return}if(T.r>2.5||o.k==='nest')return;const{o:_,...q}=o;(G.lost=G.lost||[]).push(q);if(G.lost.length>70)G.lost.shift();remove(o);R.p++;W.dust(o.x,o.z,5,1.4)},
+ thing(o){const T=ITEM[o.k],R=this.e.rep;if(T.one||T.lag||T.fl)return;if(T.w2){if(o.dmg)return;o.dmg=1;o.o.tl=.05*(Math.random()<.5?-1:1);W.pools[T.m||o.k].dirty=1;R.b++;W.dust(o.x,o.z,18,5);Sn.thud(2);return}if(T.r>2.5||T.f||T.w||o.k==='nest')return;const{o:_,...q}=o;(G.lost=G.lost||[]).push(q);if(G.lost.length>70)G.lost.shift();remove(o);R.p++;W.dust(o.x,o.z,5,1.4)},
  hurt(a,n){if(a.d.wild||a.q.swim||this.e.hit.has(a))return;this.e.hit.add(a);if(a.pr)Life.end(a.pr);a.d.hp=Math.max(22,a.d.hp-n);a.d.com=Math.max(10,a.d.com-8);this.e.rep.h++},
  scatter(x,z,r){for(const a of A){if(a.carried||a.q.swim||a.out||Math.hypot(a.d.x-x,a.d.z-z)>r||a.st==='flee'||/lay/.test(a.st)||a.st==='fence')continue;if(a.pr)Life.end(a.pr);const e=enc(a.d.enc);if(!e)continue;let B=null,D=-1;for(let i=0;i<6;i++){const q=spot(e,1),d=Math.hypot(q[0]-x,q[1]-z);if(d>D){D=d;B=q}}a.idle(0);a.go(...B,'flee',1);a.T=7}},
  step(dt){const e=this.e;if(!e)return;if(e.isl!==G){this.stop();return}e.t-=dt;e.p+=dt;

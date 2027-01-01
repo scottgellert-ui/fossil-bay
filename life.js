@@ -32,7 +32,7 @@ const Life={
  turn(a,t,r,dt){a.d.a+=clamp(ang(t-a.d.a),-r*dt,r*dt)},
  step(dt){for(const p of this.P.slice()){const{a,b,e}=p;if(!A.includes(a)||!A.includes(b)||a.out||b.out||a.carried||b.carried||a.d.enc!==e.id||b.d.enc!==e.id||!G.E.includes(e)){this.end(p);continue}p.t+=dt;p.T=(p.T||0)+dt;const A1={},B1={};p.kind==='fight'?this.fight(p,dt,A1,B1):this.court(p,dt,A1,B1);if(!this.P.includes(p))continue;
    /* keep the ring inside the fence */const m=Math.min(5,p.R*.55),v=pull(e,p.x,p.z,m);p.x+=v[0]*Math.min(1,dt*2);p.z+=v[1]*Math.min(1,dt*2);
-   /* and clear of rocks */if(!a.q.swim)for(const o of a.obs(e)){const ex=p.x-o.x,ez=p.z-o.z,l=Math.hypot(ex,ez)||.01,r=o.R*.8+p.R*.75;if(l<r){const f=Math.min(r-l,dt*4);p.x+=ex/l*f;p.z+=ez/l*f}}
+   /* and clear of rocks */if(!a.q.swim)for(const o of a.obs(e)){const ex=p.x-o.x,ez=p.z-o.z,l=Math.hypot(ex,ez)||.01,r=o.R*.8+p.R*.9;if(l<r){const f=Math.min(r-l,dt*6);p.x+=ex/l*f;p.z+=ez/l*f}}
    for(const[q,ac,s]of[[a,A1,-1],[b,B1,1]]){q.turnT=0;if(q.q.swim){q.y=lerp(q.y,p.y+(s*.25),1-Math.exp(-dt*2));q.d.y=q.y}else q.y=0;q.b.turn=lerp(q.b.turn,clamp(ac.tw||0,-1,1),dt*4);q.sync();q.draw(dt,ac)}}},
  ring(p,dt,gap,sp){p.gap=lerp(p.gap,gap,1-Math.exp(-dt*sp));const c=Math.cos(p.th),s=Math.sin(p.th),w=p.b.mass/(p.a.mass+p.b.mass),k=clamp(w,.3,.7),fast=Math.max(3,p.R*1.1);this.put(p.a,p.x-c*p.gap*k,p.z-s*p.gap*k,fast*2.4,dt);this.put(p.b,p.x+c*p.gap*(1-k),p.z+s*p.gap*(1-k),fast*2.4,dt)},
  face(p,dt,r=3,oa=0,ob=0){this.turn(p.a,-Math.atan2(p.b.d.z-p.a.d.z,p.b.d.x-p.a.d.x)+oa,r,dt);this.turn(p.b,-Math.atan2(p.a.d.z-p.b.d.z,p.a.d.x-p.b.d.x)+ob,r,dt)},

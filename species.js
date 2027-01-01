@@ -186,13 +186,15 @@ const PAL=[['Fern','#4c5a36','#b3a878','#2a3420'],['Clay','#75563c','#c0a884','#
 const RAREP=[['Albino','#d8cec4','#efe8de','#c8a8a0','#d0405c',0],['Midnight','#1c1c20','#3c3a40','#0c0c10','#e8b020',0],['Golden','#a87a24','#e0c878','#6c4410','#fff0a0',1],['Sapphire','#1e3c78','#8ca8c4','#48a0c8','#ffffff',1],['Ruby','#701c24','#b88478','#1c1014','#ffd040',1],['Emerald','#145038','#88b490','#c0a030','#f0f060',1],['Aurora','#2c3a70','#7ab4a8','#b04c98','#80ffe0',1],['Ghost','#a8b4bc','#dce4e8','#647884','#90e0ff',0]];
 const PLN={T:'Large theropod',S:'Spinosaur',R:'Raptor',C:'Small hunter',O:'Ostrich mimic',Z:'Scythe lizard',B:'Sauropod',P:'Early longneck',H:'Duckbill',G:'Ornithopod',K:'Dome head',N:'Horned face',Y:'Stegosaur',A:'Armoured',M:'Sea reptile'};
 const strH=s=>{let h=7;for(const c of s)h=Math.imul(h,31)+c.charCodeAt(0)|0;return h>>>0};
-const SPEC=RAW.trim().split('\n').map((l,i)=>{const[p,n,L,d,site,r,herd,era,at,o]=l.split('|'),ov={};if(o)for(const q of o.split(',')){const[k,v]=q.split(':');ov[k]=+v}const h=strH(n);return{i,id:n.toLowerCase(),p,n,L:+L,d,site,r:+r,herd:+herd,era,at,g:genes(p,ov),sk:{p:[0,1,2,3,4,5,6,7,8,10,1,7][h%12],pat:[5,4,1,2,3,6,8,9,7,5][(h>>4)%10],pk:.75+(h>>9)%4*.08}}});
+const SPEC=RAW.trim().split('\n').map((l,i)=>{const[p,n,L,d,site,r,herd,era,at,o]=l.split('|'),ov={};if(o)for(const q of o.split(',')){const[k,v]=q.split(':');ov[k]=+v}const h=strH(n);return{i,id:n.toLowerCase(),p,n,L:+L,d,site,r:+r,herd:+herd,era,at,g:genes(p,ov),sk:{p:[0,1,2,3,4,5,6,7,8,10,1,7][h%12],pat:[5,4,1,2,3,6,8,9,7,5][(h>>>4)%10],pk:.75+(h>>>9)%4*.08}}});
 const byId={};for(const s of SPEC)byId[s.id]=s;
 for(const[k,p,t]of[['tyrannosaurus',6,5],['triceratops',1,4],['brachiosaurus',2,5],['stegosaurus',7,3],['velociraptor',4,1],['parasaurolophus',0,3],['spinosaurus',8,5],['ankylosaurus',6,0],['diplodocus',5,5],['carnotaurus',10,4],['dilophosaurus',0,2],['therizinosaurus',1,1],['pachycephalosaurus',3,2],['allosaurus',7,1],['giganotosaurus',2,1],['gallimimus',3,6],['mosasaurus',8,5],['elasmosaurus',2,9],['ichthyosaurus',8,0],['archelon',0,4],['kronosaurus',6,5],['liopleurodon',2,6],['plesiosaurus',5,0]])Object.assign(byId[k].sk,{p,pat:t});
 /* display length: giants are squeezed and tiny ones enlarged so both are fun to look at */
 const dispL=L=>2.45*Math.pow(L,.69);
-const skinOf=k=>{const P=k.rare?RAREP[k.rare-1]:PAL[k.p];return{c1:P[1],c2:P[2],c3:P[3],ce:P[4]||'#d89a20',pat:k.pat,pk:k.pk||1}};
-const skinName=k=>(k.rare?RAREP[k.rare-1][0]:PAL[k.p][0])+' '+PATS[k.pat].toLowerCase();
+const skinOf=k=>{okSkin(k);const P=k.rare?RAREP[k.rare-1]:PAL[k.p];return{c1:P[1],c2:P[2],c3:P[3],ce:P[4]||'#d89a20',pat:k.pat,pk:k.pk||1}};
+/* eggs and animals from older saves can be missing a pattern or a colour */
+const okSkin=k=>{k=k||{};if(!PAL[k.p])k.p=0;if(!PATS[k.pat])k.pat=0;if(k.rare&&!RAREP[k.rare-1])delete k.rare;return k};
+const skinName=k=>(okSkin(k).rare?RAREP[k.rare-1][0]:PAL[k.p][0])+' '+PATS[k.pat].toLowerCase();
 /* crossbreeding: body genes blend, showpieces such as horns and sails are inherited whole, blended or boosted */
 const SHOW=['brow','nose','frill','fsp','dome','tube','fan','twin','helm','sail','plate','tspk','club','armr','bspk','neckS','claw','quill','snag','duck','cheek','thumb','flip','fluke','fin'];
 function rngOf(s){let a=s>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}

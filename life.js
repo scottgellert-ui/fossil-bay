@@ -12,7 +12,7 @@ const Life={
  /* called whenever an animal is choosing what to do next. true means it has chosen */
  think(a,e,mates){const d=a.d;if(!e)return false;
   if(d.egg===0)return this.goLay(a,e);
-  if(!(d.mc>0)&&d.age>=1&&d.com>56&&d.hun>25&&!(a.need.space<.9)&&Math.random()<.3&&this.room()&&mates.filter(p=>p.d.sp===d.sp).length<7&&!G.C.some(c=>c.e===e.id&&c.sp===d.sp)){const p=mates.find(p=>this.couple(a,p)&&!(p.d.mc>0)&&p.d.com>52&&this.ready(p));if(p){this.meet(a,p,'court');return true}}
+  if(!(d.mc>0)&&d.age>=1&&d.com>56&&d.hun>25&&!(a.need.space<.9)&&Math.random()<(Season.is(0)?.45:.3)&&this.room()&&mates.filter(p=>p.d.sp===d.sp).length<7&&!G.C.some(c=>c.e===e.id&&c.sp===d.sp)){const p=mates.find(p=>this.couple(a,p)&&!(p.d.mc>0)&&p.d.com>52&&this.ready(p));if(p){this.meet(a,p,'court');return true}}
   if(G.fights!==false&&!(d.fc>0)&&d.hp>55){const sour=d.com<45,p=pick(mates.filter(p=>this.rivals(a,p)&&this.ready(p)&&!(p.d.fc>0)&&p.d.hp>55).concat(null));
    if(p){const other=p.d.sp!==d.sp;if(Math.random()<(other?.3:d.sx==='M'?.13:.05)*(sour?2.2:1)){this.meet(a,p,'fight');return true}}}
   return false},

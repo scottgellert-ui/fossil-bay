@@ -23,7 +23,8 @@ const genes=(p,o)=>({...G0,...PLAN[p],...o});
 const PATS=['Plain','Tiger','Spots','Bands','Mottled','Saddle','Two tone','Rosettes','Speckled','Dapple'];
 const TMU={value:0};
 /* skins sculpted in Blender and shared by every body: red and green slope, blue height, alpha shade of each scale */
-const HIDE={on:{value:0},scaly:{value:SCALES},thick:{value:SCALES},smooth:{value:SCALES},feather:{value:FOLDS},folds:{value:FOLDS}};(()=>{let n=0;const L=new THREE.TextureLoader;for(const k of['scaly','thick','smooth','feather','folds'])L.load('skin_'+k+(k==='folds'?'.jpg':'.webp'),t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;HIDE['_'+k]=t;if(++n===5){for(const q of['scaly','thick','smooth','feather','folds'])HIDE[q].value=HIDE['_'+q];HIDE.on.value=1}})})();
+/* also loaded on the sculpting thread, which has no page */
+const HIDE={on:{value:0},scaly:{value:SCALES},thick:{value:SCALES},smooth:{value:SCALES},feather:{value:FOLDS},folds:{value:FOLDS}};(()=>{if(typeof document==='undefined')return;let n=0;const L=new THREE.TextureLoader;for(const k of['scaly','thick','smooth','feather','folds'])L.load('skin_'+k+(k==='folds'?'.jpg':'.webp'),t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;HIDE['_'+k]=t;if(++n===5){for(const q of['scaly','thick','smooth','feather','folds'])HIDE[q].value=HIDE['_'+q];HIDE.on.value=1}})})();
 const hideOf=g=>g.swim>.5?'smooth':g.armr>.3||g.plate>.3||g.frill>.3||g.stout>.6&&g.nL<2?'thick':'scaly';
 function hide(sk,gn,bk){const m=new THREE.MeshStandardMaterial({color:0xffffff,skinning:true,roughness:.72,metalness:0}),L=c=>({value:lin(c)});const u=m.userData.u={tx:{value:SKIN},ts:HIDE[hideOf(gn)],tq:HIDE.feather,tw2:HIDE.folds,nw:HIDE.on,tf:{value:FOLDS},c1:L(sk.c1),c2:L(sk.c2),c3:L(sk.c3),ce:L(sk.ce||'#e0a020'),pat:{value:sk.pat||0},pk:{value:sk.pk===undefined?1:sk.pk},fur:{value:gn.fur||0},sel:{value:0},bl:{value:0},tm:TMU,sc:{value:1}};
  if(bk){u.bt={value:bk.t.value};u.bo=bk.on;m.defines={...m.defines,BAKED:1}}
@@ -49,8 +50,38 @@ vec4 bk=vec4(.5,.5,1.,0.);
 #ifdef BAKED
 bk=vec4(texture2D(bt,vU).rgb,bo*step(1e-5,vU.x+vU.y));sl=mix(sl,s2.xyz*.28,bk.w*(1.-hard));
 #endif
-float fu=fur;if(nw>.5){/* the sculpted hide */vec4 a1=rel(ts,vB*1.85,tw,0.),a2=rel(ts,vB*5.1+.37,tw,0.);s2=a2;float fh=texture2D(tw2,vF.xy).r,fs=vF.z*(1.-.6*fu)*smoothstep(2.6,1.5,length(fwidth(vF.xy))/(length(fwidth(vB))+1e-6));fdH=vec2(texture2D(tw2,vF.xy+dFdx(vF.xy)).r-fh,texture2D(tw2,vF.xy+dFdy(vF.xy)).r-fh)*.021*fs;fu*=smoothstep(.1,.26,vB.y+(n2.r-.5)*.1)*(1.-.88*smoothstep(.45,.85,vF.w+(n2.r-.5)*.35));vec4 q1=vec4(0.),q2=q1;if(fur>.01){q1=rel(tq,vB*1.9,tw,0.);q2=rel(tq,vB*4.3+.21,tw,0.);}sl=mix(a1.xyz*2.3+a2.xyz*1.1,q1.xyz*1.75+q2.xyz*1.1,fu);sh=mix(a1.w*.7+a2.w*.3,q1.w*.6+q2.w*.4,fu)*.9+.12;cr=mix(1.,.35+.65*fh,min(1.,fs));sl=mix(sl,rel(tf,vB*1.1,tw,0.).xyz*.3+s2.xyz*.05,hard);fdH*=1.-hard;}else fdH=vec2(0.);
-float id=.5;if(nw<.5)id=mix(tone(vB*7.3+.37,tw),tone(vB*3.7,tw),big)*(1.-fur)+fur*n2.b;else id=mix((tone(vB*1.85,tw)-.5)*2.,n2.b,fu);sl*=1.-.8*vM;float cav=mix(sh*mix(.6,1.,cr),1.,max(hard*.7,vM));fdH*=1.-bk.w;cav=mix(cav,.55+.45*bk.b,bk.w*(1.-hard));
+float fu=fur;if(nw>.5){/* the sculpted hide */vec4 a1=rel(ts,vB*1.85,tw,0.);
+#ifdef LITE
+vec4 a2=a1;
+#else
+vec4 a2=rel(ts,vB*5.1+.37,tw,0.);
+#endif
+s2=a2;float fh=texture2D(tw2,vF.xy).r,fs=vF.z*(1.-.6*fu)*smoothstep(2.6,1.5,length(fwidth(vF.xy))/(length(fwidth(vB))+1e-6));
+#ifdef LITE
+fdH=vec2(dFdx(fh),dFdy(fh))*.018*fs;
+#else
+fdH=vec2(texture2D(tw2,vF.xy+dFdx(vF.xy)).r-fh,texture2D(tw2,vF.xy+dFdy(vF.xy)).r-fh)*.021*fs;
+#endif
+fu*=smoothstep(.1,.26,vB.y+(n2.r-.5)*.1)*(1.-.88*smoothstep(.45,.85,vF.w+(n2.r-.5)*.35));vec4 q1=vec4(0.),q2=q1;if(fur>.01){q1=rel(tq,vB*1.9,tw,0.);
+#ifdef LITE
+q2=q1;
+#else
+q2=rel(tq,vB*4.3+.21,tw,0.);
+#endif
+}sl=mix(a1.xyz*2.3+a2.xyz*1.1,q1.xyz*1.75+q2.xyz*1.1,fu);sh=mix(a1.w*.7+a2.w*.3,q1.w*.6+q2.w*.4,fu)*.9+.12;cr=mix(1.,.35+.65*fh,min(1.,fs));
+#ifndef LITE
+sl=mix(sl,rel(tf,vB*1.1,tw,0.).xyz*.3+s2.xyz*.05,hard);
+#else
+sl*=1.-hard*.9;
+#endif
+fdH*=1.-hard;}else fdH=vec2(0.);
+float id=.5;if(nw<.5)id=mix(tone(vB*7.3+.37,tw),tone(vB*3.7,tw),big)*(1.-fur)+fur*n2.b;else 
+#ifdef LITE
+id=n2.b;
+#else
+id=mix((tone(vB*1.85,tw)-.5)*2.,n2.b,fu);
+#endif
+sl*=1.-.8*vM;float cav=mix(sh*mix(.6,1.,cr),1.,max(hard*.7,vM));fdH*=1.-bk.w;cav=mix(cav,.55+.45*bk.b,bk.w*(1.-hard));
 vec3 C=c1;float jit=(id-.5)*.3;float w=(n1.r-.5)*2.+jit*.35,M=0.;vec2 q=vec2(vB.x,vB.y*1.1+abs(vB.z)*.8);
 if(pat<.5)M=0.;else if(pat<1.5)M=smoothstep(.25,.5,sin((q.x+w*.32+q.y*.35)*10.5)*.5+.5+(n2.r-.5)*.5-.12);
 else if(pat<2.5)M=1.-smoothstep(.24,.3,cells(q*4.6+w*.5));else if(pat<3.5)M=smoothstep(.34,.66,sin(q.x*6.2+w*1.3+(n2.r-.5)*2.2)*.5+.5);
@@ -249,7 +280,8 @@ function sculpt(g,cell=.05,fine=1){const FL=g.wing>.1;cell*=clamp(g.lR/.185,.62,
 /* ---- cache of shapes ---- */
 /* hand finished bodies: same skeleton and genes, but the surface comes from Blender */
 const FINE={};(()=>{if(typeof REX==='undefined')return;const s=atob(REX.d),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);const h=REX.h,g=(T,k)=>new T(u.buffer,h[k][0],h[k][1]),f=(a,k)=>{const o=new Float32Array(a.length);for(let i=0;i<a.length;i++)o[i]=a[i]*k;return o},G=new THREE.BufferGeometry,A=(n,a,c)=>G.setAttribute(n,new THREE.BufferAttribute(a,c));A('position',f(g(Int16Array,'pos'),1/9000),3);A('normal',f(g(Int8Array,'nor'),1/127),3);A('aux',f(g(Int16Array,'aux'),1/4000),4);A('mou',f(g(Uint8Array,'mou'),1/255),1);A('uv',f(g(Uint16Array,'uv'),1/65535),2);A('skinIndex',new Uint16Array(g(Uint8Array,'si')),4);const w=f(g(Uint8Array,'sw'),1/255);for(let i=0;i<w.length;i+=4){const t=w[i]+w[i+1]+w[i+2]+w[i+3]||1;for(let k=0;k<4;k++)w[i+k]/=t}A('skinWeight',w,4);G.setIndex(new THREE.BufferAttribute(new Uint16Array(g(Uint16Array,'idx')),1));const on={value:0},t=new THREE.TextureLoader().load('rex.jpg',()=>{on.value=1});t.anisotropy=4;FINE.tyrannosaurus={g:G,t:{value:t},on}})();
-const shapes=new Map;function shape(gn,key,cell=.05,fine=1){const k=key+'@'+cell;let s=shapes.get(k);if(s){shapes.delete(k);shapes.set(k,s);return s}s=sculpt(gn,cell,fine);if(fine&&FINE[key]){s.g.dispose();s.g=FINE[key].g.clone();s.tris=s.g.index.count/3}shapes.set(k,s);if(shapes.size>70){for(const[q,o]of shapes)if(!(o.use>0)&&o!==s){o.g.dispose();shapes.delete(q);break}}return s}
+const shapes=new Map;function shape(gn,key,cell=.05,fine=1){const k=key+'@'+cell;let s=shapes.get(k);if(s){shapes.delete(k);shapes.set(k,s);return s}s=sculpt(gn,cell,fine);if(fine&&FINE[key]){s.g.dispose();s.g=FINE[key].g.clone();s.tris=s.g.index.count/3}return keepShape(k,s)}
+function keepShape(k,s){shapes.set(k,s);if(shapes.size>80){for(const[q,o]of shapes)if(!(o.use>0)&&o!==s){o.g.dispose();shapes.delete(q);break}}return s}
 /* ---- a living body: skeleton plus motion ---- */
 const QK={roar:7,bite:15,ram:10,hurt:16,rear:6,swing:11,claw:10,bow:5};
 class Body{constructor(gn,key,skin,cell,fine){this.m=shape(gn,key,cell,fine);this.m.use=(this.m.use||0)+1;const m=this.m;this.gn=gn;this.b={};const L=m.BN.map(n=>{const b=new THREE.Bone;this.b[n]=b;return b});m.BN.forEach(n=>{const p=m.pos[n],q=m.par[n];if(q){const o=m.pos[q];this.b[n].position.set(p[0]-o[0],p[1]-o[1],p[2]-o[2]);this.b[q].add(this.b[n])}else this.b[n].position.set(...p)});
